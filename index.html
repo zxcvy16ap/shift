@@ -25,6 +25,7 @@
     --btn: #ffffff;
     --danger: #d93a2f;
     --both: rgba(46,158,106,.17);
+    --out: #e6e6ea;
   }
   html.dark {
     color-scheme: dark;
@@ -39,6 +40,7 @@
     --btn: #1c1c1f;
     --danger: #ff6b60;
     --both: rgba(46,158,106,.30);
+    --out: #24242a;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
@@ -115,6 +117,8 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cell.out .hn { opacity: .5; }
   .cell.both { background: var(--both); }
+  .cell.out, .cell.out.both { background: var(--out); }
+  .cell.out .cs .c { opacity: .55; }
   .cell .warn { position: absolute; top: 3px; right: 3px; width: 15px; height: 15px; }
   .cell .warn + .m, .cell .m.shift { right: 21px; }
 
