@@ -372,7 +372,7 @@
       if (d.options) S.opt = d.options;
       S.people.forEach(function (p) { if (!S.all[p.id]) S.all[p.id] = {}; });
       loadHolidays();
-      var pid = store('shift.person');
+      var pid = d.startPerson || store('shift.person'); // パスコードごとに最初に選ぶ人
       S.person = S.people.filter(function (p) { return p.id === pid; })[0] || S.people[0];
       S.rec = S.all[S.person.id];
       var now = new Date(); S.y = now.getFullYear(); S.m = now.getMonth(); S.sel = ymd(now);
