@@ -95,6 +95,10 @@
   .cell .c.long { font-size: 11px; }
   .cell.out .c { opacity: .45; }
   .cell .c.pending { opacity: .35; }
+  .cell .c.prov { opacity: .5; font-weight: 500; }
+  .row input[type=date], .row input[type=number] { flex: 1; min-width: 0; border: 0; background: transparent; padding: 6px 0; font-size: 16px; outline: none; }
+  .cyc-codes { width: 100%; min-height: 64px; font-size: 16px; line-height: 1.5; }
+  .prov-t { color: var(--sub); font-size: 13px; font-weight: 400; margin-left: 6px; }
   .cell .m { position: absolute; top: 6px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--sub); }
   .cell.sel { box-shadow: inset 0 0 0 2px var(--accent); }
   .cell.hol .d { color: var(--sun); }
@@ -277,6 +281,23 @@
       <button class="link" id="copyPat" style="border-top:1px solid var(--line)"></button>
     </div>
     <div class="note">並べ替えは右の ↑↓ で。時刻なしのパターンは「終日」か「カレンダーに入れない」を選べます。登録済みの予定は、パターンを変えても自動では書き換わりません。</div>
+
+    <div class="sec">仮シフト（決まった周期で先の予定を埋める）</div>
+    <div class="box">
+      <div class="row" style="flex-direction:column;align-items:stretch;gap:4px"><label style="width:auto">周期（シフト名を順にカンマで区切る）</label>
+        <textarea id="cCodes" class="cyc-codes" placeholder="A3, A3, A3, A3, OFF, J2, …" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></div>
+      <div class="row"><label>基準日</label><input type="date" id="cBase"></div>
+      <div class="row"><label>基準日の位置</label><input type="number" id="cPos" min="1" inputmode="numeric"><span class="opt-t" id="cPosHint"></span></div>
+      <div class="row"><label>何か月先まで</label><input type="number" id="cMonths" min="1" max="24" inputmode="numeric"><span class="opt-t">か月</span></div>
+      <div class="row"><label>カレンダーに入れる</label><input type="checkbox" class="toggle" id="cSync"><span class="opt-t">毎朝、下のカレンダーに書き込む</span></div>
+      <div class="row"><label>書き込み先ID</label><input type="text" id="cAuto" placeholder="仮シフト用のカレンダーID" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    </div>
+    <div class="box" style="margin-top:12px">
+      <button class="link" id="saveCycle" style="font-weight:600">仮シフトの設定を保存</button>
+      <button class="link" id="syncCycle" style="border-top:1px solid var(--line)">今すぐカレンダーに反映する</button>
+    </div>
+    <div class="note" id="cycleInfo"></div>
+    <div class="note">手入力のシフトが最後に入っている日の翌日から、周期どおりのシフトを薄い文字で表示します。手入力のカレンダーとは別のカレンダーに書き込み、手入力が先まで入ると、その日までの仮シフトは消します。基準日の位置は、基準日が周期の何番目かを1から数えます。周期を空にして保存すると、仮シフトをやめます。</div>
   </div>
 </div>
 
@@ -294,7 +315,7 @@
 
   var S = {
     pin: store('shift.pin') || '',
-    people: [], patterns: {}, person: null,
+    people: [], patterns: {}, person: null, cycles: {},
     y: 0, m: 0, sel: null, rec: {}, loadedKey: '',
     ep: null,
     all: {}, hol: {}, opt: { bothOff: true, bothOffTime: '10:00', holidayWarn: true, holidayPerson: '' },
@@ -370,6 +391,7 @@
       if (S.pin) store('shift.pin', S.pin);
       S.people = d.people; S.patterns = d.patterns;
       if (d.options) S.opt = d.options;
+      S.cycles = d.cycles || {};
       S.people.forEach(function (p) { if (!S.all[p.id]) S.all[p.id] = {}; });
       loadHolidays();
       var pid = d.startPerson || store('shift.person'); // パスコードごとに最初に選ぶ人
@@ -452,10 +474,20 @@
       }).catch(function () { /* 取れなくてもカレンダーはそのまま使える */ });
   }
   // その日の勤務：null＝未入力・不明、{off:true}＝休み（時刻のないパターン）、{off:false, start:分}＝出勤
+  // 仮シフト：手入力の最後の日の翌日から、周期どおりのシフト名を返す（今日より前は出さない）
+  function provCode(pid, k) {
+    var c = (S.cycles || {})[pid];
+    if (!c || !c.codes || !c.codes.length || k < c.startDate || k < ymd(new Date())) return '';
+    var r = (S.all[pid] || {})[k];
+    if (r && r.code) return '';
+    var n = c.codes.length, diff = Math.round((parse(k) - parse(c.baseDate)) / 864e5);
+    return c.codes[((c.basePos - 1 + diff) % n + n) % n];
+  }
   function dayInfo(pid, k) {
     var r = (S.all[pid] || {})[k];
-    if (!r || !r.code) return null;
-    var p = (S.patterns[pid] || []).filter(function (x) { return x.code === r.code; })[0];
+    var code = r && r.code ? r.code : provCode(pid, k);
+    if (!code) return null;
+    var p = (S.patterns[pid] || []).filter(function (x) { return x.code === code; })[0];
     if (!p) return null;
     if (p.type === 'allday' || p.type === 'none' || !p.start) return { off: true };
     return { off: false, start: toMin(p.start) };
@@ -497,6 +529,12 @@
         var p = patOf(r.code);
         code = '<div class="c' + (r.code.length > 4 ? ' long' : '') + (r.pending ? ' pending' : '') +
           '" style="color:' + esc(p ? p.color : 'var(--sub)') + '">' + esc(r.code) + '</div>';
+      } else {
+        var pc = provCode(S.person.id, k);
+        if (pc) {
+          var pp = patOf(pc);
+          code = '<div class="c prov' + (pc.length > 4 ? ' long' : '') + '" style="color:' + esc(pp ? pp.color : 'var(--sub)') + '">' + esc(pc) + '</div>';
+        }
       }
       return '<div class="' + cls.join(' ') + '" data-d="' + k + '"' + (hol ? ' title="' + esc(hol) + '"' : '') + '><span class="d">' + d.getDate() + '</span>' +
         (hol ? '<span class="hn">' + esc(hol) + '</span>' : '') + (warn ? WARN_SVG : '') +
@@ -566,7 +604,9 @@
   // ---------- 入力パネル ----------
   function renderPanel() {
     var d = parse(S.sel);
-    $('selLabel').textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日(' + WD[d.getDay()] + ')';
+    var pc = provCode(S.person.id, S.sel);
+    $('selLabel').innerHTML = esc((d.getMonth() + 1) + '月' + d.getDate() + '日(' + WD[d.getDay()] + ')') +
+      (pc ? '<span class="prov-t">仮シフト ' + esc(pc) + '</span>' : '');
     var r = S.rec[S.sel] || {};
     $('memoLine').textContent = r.memo || '';
     $('memoLine').classList.toggle('hidden', !r.memo);
@@ -597,6 +637,8 @@
       return call('apiSetShift', pid, date, code).then(function (res) {
         var m = S.all[pid] || (S.all[pid] = {});
         m[date] = { code: res.code, memo: res.memo };
+        var cy = (S.cycles || {})[pid];
+        if (cy && res.code && date >= cy.startDate) cy.startDate = addDays(date, 1);
         if (res.warning) toast(res.warning);
         renderGrid();
       }).catch(function (e) {
@@ -671,7 +713,55 @@
     $('copyPat').textContent = other ? other.name + 'のパターンをコピーして置き換える' : '';
     $('copyPat').classList.toggle('hidden', !other);
     renderPatList();
+    renderCycle();
   }
+
+  // ---------- 仮シフトの設定 ----------
+  function renderCycle() {
+    var c = (S.cycles || {})[S.ep.id] || {};
+    $('cCodes').value = (c.codes || []).join(', ');
+    $('cBase').value = c.baseDate || '';
+    $('cPos').value = c.basePos || '';
+    $('cMonths').value = c.months || 12;
+    $('cSync').checked = !!c.sync;
+    $('cAuto').value = c.autoCalendarId || '';
+    cyclePosHint();
+    var info = [];
+    if (c.codes && c.codes.length) {
+      var sd = parse(c.startDate);
+      info.push('仮シフトの表示は ' + (sd.getMonth() + 1) + '月' + sd.getDate() + '日から（手入力の最後の日の翌日）。');
+      info.push(c.sync ? 'カレンダーへの書き込み：オン' : 'カレンダーへの書き込み：オフ（アプリに表示するだけ）');
+      if (c.lastSync) info.push('最後に反映：' + c.lastSync + '（' + c.lastResult + '）');
+    } else {
+      info.push('仮シフトは設定されていません。');
+    }
+    $('cycleInfo').textContent = info.join(' ');
+    $('syncCycle').classList.toggle('hidden', !c.sync);
+  }
+  function cycleCodes() { return $('cCodes').value.split(/[,、\s]+/).map(function (x) { return x.trim(); }).filter(Boolean); }
+  function cyclePosHint() {
+    var list = cycleCodes(), pos = +$('cPos').value;
+    $('cPosHint').textContent = list.length ? (pos >= 1 && pos <= list.length ? '= ' + list[pos - 1] + '（全' + list.length + '日）' : '1〜' + list.length) : '';
+  }
+  $('cCodes').oninput = cyclePosHint;
+  $('cPos').oninput = cyclePosHint;
+  $('saveCycle').onclick = function () {
+    var cy = { codes: cycleCodes(), baseDate: $('cBase').value, basePos: +$('cPos').value, months: +$('cMonths').value || 12,
+      sync: $('cSync').checked, autoCalendarId: $('cAuto').value.trim() };
+    if (cy.codes.length && !cy.baseDate) { toast('基準日を入れてください'); return; }
+    $('saveCycle').disabled = true;
+    call('apiSaveCycle', S.ep.id, cy).then(function (r) {
+      S.cycles = r; renderCycle(); toast(cy.codes.length ? '仮シフトの設定を保存しました' : '仮シフトをやめました');
+    }).catch(function (e) { toast('保存できませんでした：' + errMsg(e)); })
+      .then(function () { $('saveCycle').disabled = false; });
+  };
+  $('syncCycle').onclick = function () {
+    $('syncCycle').disabled = true; $('syncCycle').textContent = '反映しています…';
+    call('apiSyncCycle', S.ep.id).then(function (r) {
+      S.cycles = r.cycles; renderCycle(); toast('反映しました：' + r.result);
+    }).catch(function (e) { toast('反映できませんでした：' + errMsg(e)); })
+      .then(function () { $('syncCycle').disabled = false; $('syncCycle').textContent = '今すぐカレンダーに反映する'; });
+  };
   function renderOptions() {
     $('oBoth').checked = !!S.opt.bothOff;
     $('oBothTime').value = hhmm(S.opt.bothOffTime || '10:00');
