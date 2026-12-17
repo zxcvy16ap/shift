@@ -22,6 +22,7 @@
     --sat: #2f6fd6;
     --btn: #ffffff;
     --danger: #d93a2f;
+    --both: rgba(46,158,106,.17);
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -35,6 +36,7 @@
       --sat: #6ea2f2;
       --btn: #1c1c1f;
       --danger: #ff6b60;
+      --both: rgba(46,158,106,.30);
     }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -51,14 +53,18 @@
   .who button { padding: 6px 10px; font-size: 14px; color: var(--sub); white-space: nowrap; }
   .who button.on { background: var(--text); color: var(--bg); }
   .month { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; }
-  .month b { font-size: 16px; font-weight: 600; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .month b { font-size: 19px; font-weight: 600; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .icon { width: 32px; height: 36px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; }
   .icon:active { background: var(--bg2); }
   .icon svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .month .icon { width: 40px; height: 40px; }
+  .month .icon svg { width: 27px; height: 27px; stroke-width: 2.1; }
+  .who-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; flex-shrink: 0; }
+  .who-lbl { font-size: 10px; color: var(--sub); padding-left: 2px; line-height: 1; }
   .today-btn { font-size: 13px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; flex-shrink: 0; }
 
   /* カレンダー */
-  .week { display: grid; grid-template-columns: repeat(7, 1fr); font-size: 12px; text-align: center; color: var(--sub); padding: 2px 0 4px; }
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); font-size: 14px; font-weight: 600; text-align: center; color: var(--sub); padding: 2px 0 4px; }
   .week span:first-child { color: var(--sun); }
   .week span:last-child { color: var(--sat); }
   .grid { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--line); flex-shrink: 0; }
@@ -78,6 +84,14 @@
   .cell .c.pending { opacity: .35; }
   .cell .m { position: absolute; top: 6px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--sub); }
   .cell.sel { box-shadow: inset 0 0 0 2px var(--accent); }
+  .cell.hol .d { color: var(--sun); }
+  .cell.today.hol .d { color: #fff; }
+  .cell .hn { position: absolute; top: 21px; left: 3px; right: 3px; font-size: 9px; line-height: 1.15; color: var(--sun);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell.out .hn { opacity: .5; }
+  .cell.both { background: var(--both); }
+  .cell .warn { position: absolute; top: 3px; right: 3px; width: 15px; height: 15px; }
+  .cell .warn + .m, .cell .m.shift { right: 21px; }
 
   /* 入力パネル */
   .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg2); }
@@ -91,32 +105,33 @@
   .pad { height: 44px; border-radius: 8px; background: var(--btn); border: 1px solid var(--line); font-weight: 600; font-size: 15px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
   .pad:active { transform: scale(.97); }
-  .pad.erase { display: flex; align-items: center; justify-content: center; color: var(--sub); }
+  .pad.erase { display: flex; align-items: center; justify-content: center; gap: 4px; color: var(--danger); border-color: var(--danger); font-size: 14px; }
   .pad.erase svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linejoin: round; }
   .empty { grid-column: 1 / -1; color: var(--sub); font-size: 13px; padding: 12px 4px; line-height: 1.6; }
 
   /* 設定 */
   .page { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bg2); padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
-  .sec { margin: 18px 0 6px; padding: 0 16px; font-size: 12px; color: var(--sub); }
+  .sec { margin: 18px 0 6px; padding: 0 16px; font-size: 13px; color: var(--sub); }
   .box { background: var(--bg); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .row { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 16px; border-bottom: 1px solid var(--line); }
   .row:last-child { border-bottom: 0; }
-  .row label { width: 6.5em; flex-shrink: 0; color: var(--sub); font-size: 14px; }
-  .row input[type=text], .row input[type=time], .row select { flex: 1; min-width: 0; border: 0; background: transparent; padding: 6px 0; font-size: 15px; outline: none; }
+  .row label { width: 6.5em; flex-shrink: 0; color: var(--sub); font-size: 15px; }
+  .row input[type=text], .row input[type=time], .row select { flex: 1; min-width: 0; border: 0; background: transparent; padding: 6px 0; font-size: 16px; outline: none; }
   .row textarea { flex: 1; border: 0; background: transparent; outline: none; resize: none; }
-  .note { padding: 6px 16px; font-size: 12px; color: var(--sub); line-height: 1.6; }
-  .link { color: var(--accent); font-size: 15px; padding: 12px 16px; display: block; width: 100%; text-align: left; }
+  .note { padding: 6px 16px; font-size: 13px; color: var(--sub); line-height: 1.6; }
+  .link { color: var(--accent); font-size: 16px; padding: 12px 16px; display: block; width: 100%; text-align: left; }
   .link.danger { color: var(--danger); }
   .prow { display: flex; align-items: center; min-height: 46px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--line); }
   .prow:last-child { border-bottom: 0; }
-  .prow .pc { font-weight: 600; width: 6.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .prow .pt { flex: 1; color: var(--sub); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .prow .pc { font-size: 16px; font-weight: 600; width: 6.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prow .pt { flex: 1; color: var(--sub); font-size: 15px; font-variant-numeric: tabular-nums; }
   .prow .mv { width: 34px; height: 40px; color: var(--sub); font-size: 13px; }
   .prow .ed { flex: 1; display: flex; align-items: center; text-align: left; height: 46px; }
   .swatches { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px 12px; }
   .sw { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; }
   .sw.on { border-color: var(--text); }
-  .toggle { width: 22px; height: 22px; }
+  .toggle { width: 22px; height: 22px; flex-shrink: 0; }
+  .row .opt-t { color: var(--sub); font-size: 14px; }
 
   /* シート（下から出る画面） */
   .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; display: flex; align-items: flex-end; }
@@ -150,7 +165,7 @@
 <!-- カレンダー画面 -->
 <div id="main" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
   <header>
-    <div class="who" id="who"></div>
+    <div class="who-wrap"><div class="who-lbl">ユーザー選択</div><div class="who" id="who"></div></div>
     <div class="month">
       <button class="icon" id="prev" aria-label="前の月"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <b id="title"></b>
@@ -204,6 +219,18 @@
     </div>
     <div class="note">並べ替えは右の ↑↓ で。時刻なしのパターンは「終日」か「カレンダーに入れない」を選べます。登録済みの予定は、パターンを変えても自動では書き換わりません。</div>
 
+    <div class="sec">カレンダーの表示（二人共通）</div>
+    <div class="box">
+      <div class="row"><input type="checkbox" class="toggle" id="oBoth"><span>二人とも休みの日に色を付ける</span></div>
+      <div class="row"><label>翌日の出勤</label><input type="time" id="oBothTime" style="flex:0 0 auto;width:7em"><span class="opt-t">以降なら</span></div>
+      <div class="row"><input type="checkbox" class="toggle" id="oHol"><span>祝日に出勤の日に注意マーク</span></div>
+      <div class="row"><label>対象の人</label><select id="oHolPerson"></select></div>
+    </div>
+    <div class="note">色：その日が二人とも休み（時刻のないパターン）で、翌日が二人とも休みか、出勤がこの時刻以降のとき、日付のマスを緑にします。シフトが未入力の日は判定しません。<br>注意マーク：祝日に「対象の人」が出勤（時刻のあるパターン）のとき、マスの右上に黄色い三角を出します。祝日は内閣府の祝日データ（holidays-jp）を使います。</div>
+    <div class="box">
+      <button class="link" id="saveOpt" style="font-weight:600">表示の設定を保存</button>
+    </div>
+
     <div class="sec">この端末</div>
     <div class="box">
       <button class="link danger" id="forgetPin">この端末に保存したパスコードを消す</button>
@@ -227,7 +254,10 @@
     pin: store('shift.pin') || '',
     people: [], patterns: {}, person: null,
     y: 0, m: 0, sel: null, rec: {}, loadedKey: '',
+    all: {}, hol: {}, opt: { bothOff: true, bothOffTime: '10:00', holidayWarn: true, holidayPerson: '' },
   };
+  var WARN_SVG = '<svg class="warn" viewBox="0 0 24 24" aria-label="注意"><path d="M12 2.5L1.5 21h21z" fill="#f2a516"/>' +
+    '<path d="M12 9.5v5.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="18" r="1.4" fill="#fff"/></svg>';
   var queue = Promise.resolve();
 
   // ---------- 小物 ----------
@@ -295,8 +325,12 @@
     call('apiInit').then(function (d) {
       if (S.pin) store('shift.pin', S.pin);
       S.people = d.people; S.patterns = d.patterns;
+      if (d.options) S.opt = d.options;
+      S.people.forEach(function (p) { if (!S.all[p.id]) S.all[p.id] = {}; });
+      loadHolidays();
       var pid = store('shift.person');
       S.person = S.people.filter(function (p) { return p.id === pid; })[0] || S.people[0];
+      S.rec = S.all[S.person.id];
       var now = new Date(); S.y = now.getFullYear(); S.m = now.getMonth(); S.sel = ymd(now);
       show('main'); renderWho(); renderAll(); loadMonth();
     }).catch(function (e) {
@@ -322,7 +356,7 @@
     if (S.person.id === id) return;
     S.person = S.people.filter(function (p) { return p.id === id; })[0];
     store('shift.person', id);
-    S.rec = {}; S.loadedKey = '';
+    S.rec = S.all[id] || (S.all[id] = {}); S.loadedKey = '';
     renderWho();
     if (!$('settings').classList.contains('hidden')) renderSettings();
     renderAll(); loadMonth();
@@ -343,15 +377,64 @@
     var from = ymd(days[0]), to = ymd(days[days.length - 1]);
     var key = S.person.id + from;
     var pid = S.person.id;
-    call('apiRecords', pid, from, to).then(function (r) {
-      if (S.person.id !== pid) return;
-      // 送信待ちの入力は上書きしない
-      Object.keys(S.rec).forEach(function (k) { if (S.rec[k].pending) r[k] = S.rec[k]; });
-      Object.keys(r).forEach(function (k) { S.rec[k] = r[k]; });
-      S.loadedKey = key; renderGrid(); renderPanel();
+    call('apiRecordsAll', from, to).then(function (all) {
+      Object.keys(all).forEach(function (id) {
+        var cur = S.all[id] || (S.all[id] = {}), r = all[id];
+        // 送信待ちの入力は上書きしない。範囲内で消えた日は消す
+        Object.keys(cur).forEach(function (k) {
+          if (cur[k].pending) r[k] = cur[k];
+          else if (k >= from && k <= to && !r[k]) delete cur[k];
+        });
+        Object.keys(r).forEach(function (k) { cur[k] = r[k]; });
+      });
+      S.rec = S.all[S.person.id] || (S.all[S.person.id] = {});
+      if (S.person.id === pid) S.loadedKey = key;
+      renderGrid(); renderPanel();
     }).catch(function (e) { toast('読み込めませんでした：' + errMsg(e)); });
   }
   function renderAll() { renderGrid(); renderPads(); renderPanel(); }
+
+  // ---------- 祝日・二人の重なり ----------
+  // 祝日は holidays-jp（内閣府の祝日CSVを元にしたデータ）から取り、この端末に1週間保存する
+  function loadHolidays() {
+    var cached = store('shift.hol'), at = +(store('shift.holAt') || 0);
+    if (cached) { try { S.hol = JSON.parse(cached) || {}; } catch (e) { S.hol = {}; } }
+    if (cached && Date.now() - at < 7 * 864e5) return;
+    fetch('https://holidays-jp.github.io/api/v1/date.json', { credentials: 'omit', cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        S.hol = d || {};
+        store('shift.hol', JSON.stringify(S.hol)); store('shift.holAt', String(Date.now()));
+        if (!$('main').classList.contains('hidden')) renderGrid();
+      }).catch(function () { /* 取れなくてもカレンダーはそのまま使える */ });
+  }
+  // その日の勤務：null＝未入力・不明、{off:true}＝休み（時刻のないパターン）、{off:false, start:分}＝出勤
+  function dayInfo(pid, k) {
+    var r = (S.all[pid] || {})[k];
+    if (!r || !r.code) return null;
+    var p = (S.patterns[pid] || []).filter(function (x) { return x.code === r.code; })[0];
+    if (!p) return null;
+    if (p.type === 'allday' || p.type === 'none' || !p.start) return { off: true };
+    return { off: false, start: toMin(p.start) };
+  }
+  function bothOff(k) {
+    if (S.people.length < 2) return false;
+    var limit = toMin(S.opt.bothOffTime || '10:00'), next = addDays(k, 1);
+    return S.people.every(function (p) {
+      var a = dayInfo(p.id, k), b = dayInfo(p.id, next);
+      return a && a.off && b && (b.off || b.start >= limit);
+    });
+  }
+  function holidayPersonId() {
+    var id = S.opt.holidayPerson;
+    if (id && S.people.some(function (p) { return p.id === id; })) return id;
+    var ay = S.people.filter(function (p) { return /あゆみ|歩美|アユミ/.test(p.name); })[0];
+    return ay ? ay.id : (S.people[1] || S.people[0] || {}).id;
+  }
+  function holidayWork(k) {
+    var a = dayInfo(holidayPersonId(), k);
+    return !!(a && !a.off);
+  }
   function renderGrid() {
     $('title').textContent = S.y + '年' + (S.m + 1) + '月';
     var today = ymd(new Date());
@@ -362,13 +445,18 @@
       if (d.getDay() === 6) cls.push('sat');
       if (k === today) cls.push('today');
       if (k === S.sel) cls.push('sel');
+      var hol = S.hol[k];
+      if (hol) cls.push('hol');
+      if (S.opt.bothOff && bothOff(k)) cls.push('both');
+      var warn = S.opt.holidayWarn && hol && holidayWork(k);
       var code = '';
       if (r.code) {
         var p = patOf(r.code);
         code = '<div class="c' + (r.code.length > 4 ? ' long' : '') + (r.pending ? ' pending' : '') +
           '" style="color:' + esc(p ? p.color : 'var(--sub)') + '">' + esc(r.code) + '</div>';
       }
-      return '<div class="' + cls.join(' ') + '" data-d="' + k + '"><span class="d">' + d.getDate() + '</span>' +
+      return '<div class="' + cls.join(' ') + '" data-d="' + k + '"' + (hol ? ' title="' + esc(hol) + '"' : '') + '><span class="d">' + d.getDate() + '</span>' +
+        (hol ? '<span class="hn">' + esc(hol) + '</span>' : '') + (warn ? WARN_SVG : '') +
         (r.memo ? '<span class="m"></span>' : '') + code + '</div>';
     }).join('');
   }
@@ -418,7 +506,7 @@
   }
   function renderPads() {
     var list = pats();
-    var html = '<button class="pad erase" data-code="" aria-label="消す">' + ERASE_SVG + '</button>';
+    var html = '<button class="pad erase" data-code="" aria-label="シフトを削除">' + ERASE_SVG + '<span>削除</span></button>';
     html += list.map(function (p, i) {
       return '<button class="pad" data-i="' + i + '" style="color:' + esc(p.color) + '">' + esc(p.code) + '</button>';
     }).join('');
@@ -440,12 +528,12 @@
     renderGrid();
     queue = queue.then(function () {
       return call('apiSetShift', pid, date, code).then(function (res) {
-        if (S.person.id !== pid) return;
-        S.rec[date] = { code: res.code, memo: res.memo };
+        var m = S.all[pid] || (S.all[pid] = {});
+        m[date] = { code: res.code, memo: res.memo };
         if (res.warning) toast(res.warning);
         renderGrid();
       }).catch(function (e) {
-        if (S.person.id === pid) { S.rec[date] = before; renderGrid(); }
+        (S.all[pid] || {})[date] = before; renderGrid();
         var d = parse(date);
         toast((d.getMonth() + 1) + '/' + d.getDate() + ' を登録できませんでした：' + errMsg(e));
       });
@@ -499,7 +587,23 @@
     $('copyPat').textContent = other ? other.name + 'のパターンをコピーして置き換える' : '';
     $('copyPat').classList.toggle('hidden', !other);
     renderPatList();
+    renderOptions();
   }
+  function renderOptions() {
+    $('oBoth').checked = !!S.opt.bothOff;
+    $('oBothTime').value = hhmm(S.opt.bothOffTime || '10:00');
+    $('oHol').checked = !!S.opt.holidayWarn;
+    var hp = holidayPersonId();
+    $('oHolPerson').innerHTML = S.people.map(function (p) {
+      return '<option value="' + esc(p.id) + '"' + (p.id === hp ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+    }).join('');
+  }
+  $('saveOpt').onclick = function () {
+    var o = { bothOff: $('oBoth').checked, bothOffTime: $('oBothTime').value || '10:00',
+      holidayWarn: $('oHol').checked, holidayPerson: $('oHolPerson').value };
+    call('apiSaveOptions', o).then(function (r) { S.opt = r; renderOptions(); toast('表示の設定を保存しました'); })
+      .catch(function (e) { toast('保存できませんでした：' + errMsg(e)); });
+  };
   function renderPatList() {
     var list = pats();
     $('patList').innerHTML = list.length ? list.map(function (x, i) {
@@ -619,7 +723,7 @@
     $('importCal').textContent = '取り込んでいます…';
     call('apiImport', pid, from, to).then(function (r) {
       toast(r.count + '日分を取り込みました');
-      if (S.person.id === pid) { S.rec = {}; loadMonth(); }
+      S.all[pid] = {}; if (S.person.id === pid) { S.rec = S.all[pid]; loadMonth(); }
     }).catch(function (e) { toast('取り込めませんでした：' + errMsg(e)); })
       .then(function () { $('importCal').textContent = 'カレンダーにある予定を取り込む'; });
   };
