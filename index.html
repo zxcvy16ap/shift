@@ -181,6 +181,14 @@
 
   .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 90%;
     background: rgba(28,28,30,.92); color: #fff; font-size: 13px; padding: 9px 14px; border-radius: 8px; z-index: 30; line-height: 1.5; }
+  .grid-wrap { position: relative; flex-shrink: 0; }
+  .busy { position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%) scale(.96); display: flex; align-items: center; gap: 8px;
+    padding: 8px 14px; border-radius: 999px; background: var(--bg); color: var(--sub); font-size: 13px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.16); border: 1px solid var(--line); opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; }
+  .busy.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .grid-wrap.dim .cs { opacity: .35; transition: opacity .18s; }
   .loading { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--sub); }
 </style>
 </head>
@@ -205,7 +213,10 @@
     <button class="icon" id="openSettings" aria-label="設定"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </header>
   <div class="week"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
-  <div class="grid" id="grid"></div>
+  <div class="grid-wrap">
+    <div class="grid" id="grid"></div>
+    <div class="busy" id="busy" aria-live="polite"><span class="spin"></span>読み込み中</div>
+  </div>
   <div class="panel">
     <div class="panel-head">
       <span class="t" id="selLabel"></span>
@@ -445,11 +456,20 @@
     if (days[35].getMonth() !== S.m) days = days.slice(0, 35);
     return days;
   }
+  // 読み込み中の表示（0.2秒以上かかるときだけ出す）
+  var busyN = 0, busyT = null;
+  function busy(on) {
+    busyN = Math.max(0, busyN + (on ? 1 : -1));
+    clearTimeout(busyT);
+    if (busyN) busyT = setTimeout(function () { $('busy').classList.add('on'); $('grid').parentNode.classList.add('dim'); }, 200);
+    else { $('busy').classList.remove('on'); $('grid').parentNode.classList.remove('dim'); }
+  }
   function loadMonth() {
     var days = gridRange();
     var from = ymd(days[0]), to = ymd(days[days.length - 1]);
     var key = S.person.id + from;
     var pid = S.person.id;
+    busy(true);
     call('apiRecordsAll', from, to).then(function (all) {
       Object.keys(all).forEach(function (id) {
         var cur = S.all[id] || (S.all[id] = {}), r = all[id];
@@ -463,7 +483,8 @@
       S.rec = S.all[S.person.id] || (S.all[S.person.id] = {});
       if (S.person.id === pid) S.loadedKey = key;
       renderGrid(); renderPanel();
-    }).catch(function (e) { toast('読み込めませんでした：' + errMsg(e)); });
+    }).catch(function (e) { toast('読み込めませんでした：' + errMsg(e)); })
+      .then(function () { busy(false); });
   }
   function renderAll() { renderGrid(); renderPads(); renderPanel(); }
 
