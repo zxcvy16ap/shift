@@ -79,7 +79,7 @@
   .who { background: var(--bg); }
   .who button { padding: 7px 18px; font-size: 15px; }
   header .today-btn { margin-right: 6px; }
-  .today-btn { font-size: 13px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; flex-shrink: 0; }
+  .today-btn { font-size: 16px; font-weight: 600; padding: 7px 13px; border: 1px solid var(--line); border-radius: 8px; flex-shrink: 0; }
 
   /* カレンダー */
   .week { display: grid; grid-template-columns: repeat(7, 1fr); font-size: 14px; font-weight: 600; text-align: center; color: var(--sub); padding: 2px 0 4px; }
@@ -214,6 +214,7 @@
       <button id="title" class="ym" aria-label="月を選ぶ"></button>
       <button class="icon" id="next" aria-label="次の月"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
+    <button class="icon" id="reloadBtn" aria-label="再読み込み"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
     <button class="icon" id="openSettings" aria-label="設定"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </header>
   <div class="week"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
@@ -715,6 +716,7 @@
   function closeSheet() { $('sheetRoot').innerHTML = ''; }
 
   // ---------- 設定 ----------
+  $('reloadBtn').onclick = function () { location.reload(); };
   $('openSettings').onclick = function () { show('settings'); renderTop(); $('settings').querySelector('.page').scrollTop = 0; };
   $('closeSettings').onclick = function () { show('main'); renderAll(); };
   $('closePerson').onclick = function () { show('settings'); renderTop(); };
