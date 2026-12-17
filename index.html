@@ -72,8 +72,11 @@
   .icon svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .month .icon { width: 40px; height: 40px; }
   .month .icon svg { width: 27px; height: 27px; stroke-width: 2.1; }
-  .who-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; flex-shrink: 0; }
-  .who-lbl { font-size: 10px; color: var(--sub); padding-left: 2px; line-height: 1; }
+  .who-row { display: flex; align-items: center; gap: 10px; padding: 2px 14px 8px; }
+  .who-lbl { font-size: 13px; color: var(--sub); }
+  .who { background: var(--bg); }
+  .who button { padding: 7px 18px; font-size: 15px; }
+  header .today-btn { margin-right: 6px; }
   .today-btn { font-size: 13px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; flex-shrink: 0; }
 
   /* カレンダー */
@@ -93,6 +96,11 @@
   .cell .c { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 15px; font-weight: 600;
     white-space: nowrap; overflow: hidden; text-overflow: clip; padding: 0 2px; letter-spacing: -.02em; }
   .cell .c.long { font-size: 11px; }
+  .cell .cs { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; flex-direction: column; gap: 1px; }
+  .cell .cs .c { position: static; font-size: 13px; line-height: 16px; display: flex; align-items: baseline; justify-content: center; gap: 2px; }
+  .cell .cs .c.long { font-size: 10px; }
+  .cell .cs .c i { font-style: normal; font-size: 9px; font-weight: 500; color: var(--sub); opacity: .9; }
+  .cell .cs .c.none { visibility: hidden; }
   .cell.out .c { opacity: .45; }
   .cell .c.pending { opacity: .35; }
   .cell .c.prov { opacity: .5; font-weight: 500; }
@@ -188,13 +196,12 @@
 <!-- カレンダー画面 -->
 <div id="main" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
   <header>
-    <div class="who-wrap"><div class="who-lbl">ユーザー選択</div><div class="who" id="who"></div></div>
+    <button class="today-btn" id="todayBtn">今日</button>
     <div class="month">
       <button class="icon" id="prev" aria-label="前の月"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button id="title" class="ym" aria-label="月を選ぶ"></button>
       <button class="icon" id="next" aria-label="次の月"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
-    <button class="today-btn" id="todayBtn">今日</button>
     <button class="icon" id="openSettings" aria-label="設定"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </header>
   <div class="week"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
@@ -206,6 +213,7 @@
       <button class="memo-btn" id="memoBtn">メモ</button>
     </div>
     <div class="memo-line hidden" id="memoLine"></div>
+    <div class="who-row"><span class="who-lbl">ユーザー選択</span><div class="who" id="who"></div></div>
     <div class="pads" id="pads"></div>
   </div>
 </div>
@@ -524,22 +532,21 @@
       if (hol) cls.push('hol');
       if (S.opt.bothOff && bothOff(k)) cls.push('both');
       var warn = S.opt.holidayWarn && hol && holidayWork(k);
-      var code = '';
-      if (r.code) {
-        var p = patOf(r.code);
-        code = '<div class="c' + (r.code.length > 4 ? ' long' : '') + (r.pending ? ' pending' : '') +
-          '" style="color:' + esc(p ? p.color : 'var(--sub)') + '">' + esc(r.code) + '</div>';
-      } else {
-        var pc = provCode(S.person.id, k);
-        if (pc) {
-          var pp = patOf(pc);
-          code = '<div class="c prov' + (pc.length > 4 ? ' long' : '') + '" style="color:' + esc(pp ? pp.color : 'var(--sub)') + '">' + esc(pc) + '</div>';
-        }
-      }
+      var code = '<div class="cs">' + S.people.map(function (pp) { return codeLine(pp, k); }).join('') + '</div>';
       return '<div class="' + cls.join(' ') + '" data-d="' + k + '"' + (hol ? ' title="' + esc(hol) + '"' : '') + '><span class="d">' + d.getDate() + '</span>' +
         (hol ? '<span class="hn">' + esc(hol) + '</span>' : '') + (warn ? WARN_SVG : '') +
         (r.memo ? '<span class="m"></span>' : '') + code + '</div>';
     }).join('');
+  }
+  // 1人分のシフト表示（手入力、なければ仮シフト）。頭に名前の1文字を付ける
+  function codeLine(person, k) {
+    var r = (S.all[person.id] || {})[k] || {}, code = r.code, prov = false;
+    if (!code) { code = provCode(person.id, k); prov = !!code; }
+    var tag = '<i>' + esc((person.name || '?').charAt(0)) + '</i>';
+    if (!code) return '<div class="c none">' + tag + '-</div>';
+    var p = (S.patterns[person.id] || []).filter(function (x) { return x.code === code; })[0];
+    return '<div class="c' + (code.length > 4 ? ' long' : '') + (r.pending ? ' pending' : '') + (prov ? ' prov' : '') +
+      '" style="color:' + esc(p ? p.color : 'var(--sub)') + '">' + tag + esc(code) + '</div>';
   }
   $('grid').onclick = function (e) {
     var c = e.target.closest('.cell'); if (!c) return;
