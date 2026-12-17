@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>シフト</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="シフト">
+<meta name="robots" content="noindex, nofollow">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg2: #f2f2f5;
+    --line: #d9d9de;
+    --text: #1c1c1e;
+    --sub: #8a8a8e;
+    --accent: #2f6fd6;
+    --sun: #d93a2f;
+    --sat: #2f6fd6;
+    --btn: #ffffff;
+    --danger: #d93a2f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111113;
+      --bg2: #1c1c1f;
+      --line: #2e2e33;
+      --text: #f2f2f4;
+      --sub: #8d8d93;
+      --accent: #5b93ec;
+      --sun: #ff6b60;
+      --sat: #6ea2f2;
+      --btn: #1c1c1f;
+      --danger: #ff6b60;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; font-size: 15px; }
+  body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  input, select, textarea { font: inherit; color: var(--text); }
+  .hidden { display: none !important; }
+
+  /* 上部 */
+  header { display: flex; align-items: center; gap: 6px; padding: 10px 10px 6px; }
+  .who { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+  .who button { padding: 6px 10px; font-size: 14px; color: var(--sub); white-space: nowrap; }
+  .who button.on { background: var(--text); color: var(--bg); }
+  .month { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; }
+  .month b { font-size: 16px; font-weight: 600; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .icon { width: 32px; height: 36px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; }
+  .icon:active { background: var(--bg2); }
+  .icon svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .today-btn { font-size: 13px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; flex-shrink: 0; }
+
+  /* カレンダー */
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); font-size: 12px; text-align: center; color: var(--sub); padding: 2px 0 4px; }
+  .week span:first-child { color: var(--sun); }
+  .week span:last-child { color: var(--sat); }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--line); flex-shrink: 0; }
+  .cell { position: relative; height: 9.2vh; max-height: 78px; min-height: 52px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    padding: 3px 0 0 5px; overflow: hidden; }
+  .cell:nth-child(7n) { border-right: 0; }
+  .cell .d { font-size: 12px; line-height: 18px; display: inline-block; min-width: 18px; text-align: center; border-radius: 9px; }
+  .cell.sun .d { color: var(--sun); }
+  .cell.sat .d { color: var(--sat); }
+  .cell.out { color: var(--sub); }
+  .cell.out .d { opacity: .5; }
+  .cell.today .d { background: var(--accent); color: #fff; }
+  .cell .c { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 15px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: clip; padding: 0 2px; letter-spacing: -.02em; }
+  .cell .c.long { font-size: 11px; }
+  .cell.out .c { opacity: .45; }
+  .cell .c.pending { opacity: .35; }
+  .cell .m { position: absolute; top: 6px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--sub); }
+  .cell.sel { box-shadow: inset 0 0 0 2px var(--accent); }
+
+  /* 入力パネル */
+  .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg2); }
+  .panel-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px 6px; }
+  .panel-head .t { font-weight: 600; }
+  .panel-head .h { color: var(--sub); font-size: 13px; flex: 1; }
+  .memo-btn { font-size: 13px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+  .memo-line { margin: 0 14px 6px; font-size: 13px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pads { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 10px calc(16px + env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; align-content: start; }
+  .pad { height: 44px; border-radius: 8px; background: var(--btn); border: 1px solid var(--line); font-weight: 600; font-size: 15px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
+  .pad:active { transform: scale(.97); }
+  .pad.erase { display: flex; align-items: center; justify-content: center; color: var(--sub); }
+  .pad.erase svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linejoin: round; }
+  .empty { grid-column: 1 / -1; color: var(--sub); font-size: 13px; padding: 12px 4px; line-height: 1.6; }
+
+  /* 設定 */
+  .page { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bg2); padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
+  .sec { margin: 18px 0 6px; padding: 0 16px; font-size: 12px; color: var(--sub); }
+  .box { background: var(--bg); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .row { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 16px; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row label { width: 6.5em; flex-shrink: 0; color: var(--sub); font-size: 14px; }
+  .row input[type=text], .row input[type=time], .row select { flex: 1; min-width: 0; border: 0; background: transparent; padding: 6px 0; font-size: 15px; outline: none; }
+  .row textarea { flex: 1; border: 0; background: transparent; outline: none; resize: none; }
+  .note { padding: 6px 16px; font-size: 12px; color: var(--sub); line-height: 1.6; }
+  .link { color: var(--accent); font-size: 15px; padding: 12px 16px; display: block; width: 100%; text-align: left; }
+  .link.danger { color: var(--danger); }
+  .prow { display: flex; align-items: center; min-height: 46px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--line); }
+  .prow:last-child { border-bottom: 0; }
+  .prow .pc { font-weight: 600; width: 6.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prow .pt { flex: 1; color: var(--sub); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .prow .mv { width: 34px; height: 40px; color: var(--sub); font-size: 13px; }
+  .prow .ed { flex: 1; display: flex; align-items: center; text-align: left; height: 46px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px 12px; }
+  .sw { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; }
+  .sw.on { border-color: var(--text); }
+  .toggle { width: 22px; height: 22px; }
+
+  /* シート（下から出る画面） */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; display: flex; align-items: flex-end; }
+  .sheet { width: 100%; max-height: 88vh; overflow-y: auto; background: var(--bg2); border-radius: 12px 12px 0 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; }
+  .sheet-head b { font-weight: 600; }
+  .sheet-head button { color: var(--accent); font-size: 15px; padding: 4px; }
+  .sheet-head button.primary { font-weight: 600; }
+  .memo-area { width: calc(100% - 32px); margin: 0 16px; height: 150px; border: 1px solid var(--line); border-radius: 8px; padding: 10px;
+    background: var(--bg); outline: none; resize: none; font-size: 16px; }
+
+  /* パスコード */
+  .lock { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; }
+  .lock input { width: 12em; text-align: center; font-size: 20px; letter-spacing: .2em; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .lock button { padding: 10px 26px; background: var(--text); color: var(--bg); border-radius: 8px; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 90%;
+    background: rgba(28,28,30,.92); color: #fff; font-size: 13px; padding: 9px 14px; border-radius: 8px; z-index: 30; line-height: 1.5; }
+  .loading { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--sub); }
+</style>
+</head>
+<body>
+<div id="loading" class="loading">読み込み中…</div>
+
+<div id="lock" class="lock hidden">
+  <div>パスコードを入力してください</div>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+  <button id="pinOk">開く</button>
+</div>
+
+<!-- カレンダー画面 -->
+<div id="main" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
+  <header>
+    <div class="who" id="who"></div>
+    <div class="month">
+      <button class="icon" id="prev" aria-label="前の月"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <b id="title"></b>
+      <button class="icon" id="next" aria-label="次の月"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <button class="today-btn" id="todayBtn">今日</button>
+    <button class="icon" id="openSettings" aria-label="設定"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  </header>
+  <div class="week"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
+  <div class="grid" id="grid"></div>
+  <div class="panel">
+    <div class="panel-head">
+      <span class="t" id="selLabel"></span>
+      <span class="h">に入力 → 翌日へ</span>
+      <button class="memo-btn" id="memoBtn">メモ</button>
+    </div>
+    <div class="memo-line hidden" id="memoLine"></div>
+    <div class="pads" id="pads"></div>
+  </div>
+</div>
+
+<!-- 設定画面 -->
+<div id="settings" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
+  <header>
+    <button class="icon" id="closeSettings" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="month"><b>設定</b></div>
+    <div class="who" id="who2"></div>
+  </header>
+  <div class="page">
+    <div class="sec">この人の設定</div>
+    <div class="box">
+      <div class="row"><label>名前</label><input type="text" id="sName"></div>
+      <div class="row"><label>カレンダーID</label><input type="text" id="sCal" placeholder="xxxx@group.calendar.google.com" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      <div class="row"><label>予定に色</label><input type="checkbox" class="toggle" id="sColor"><span style="color:var(--sub);font-size:13px">パターンの色に近い色を付ける</span></div>
+    </div>
+    <div class="note" id="calInfo">カレンダーIDは、Googleカレンダー（パソコン）の「設定と共有」→「カレンダーの統合」にあります。</div>
+    <div class="box">
+      <button class="link" id="testCal">カレンダーIDを確かめる</button>
+      <button class="link" id="savePerson" style="border-top:1px solid var(--line);font-weight:600">この人の設定を保存</button>
+    </div>
+    <div class="box" style="margin-top:12px">
+      <button class="link" id="importCal">カレンダーにある予定を取り込む</button>
+    </div>
+    <div class="note">シフカレで入れた予定など、タイトルがパターン名と同じ予定を2か月前から1年先まで読み込み、このアプリの表示に反映します。取り込んだ日にシフトを入れ直すと、元の予定は消えて新しい予定に置き換わります。最初に一度実行してください。</div>
+
+    <div class="sec">勤務パターン（タップで編集）</div>
+    <div class="box" id="patList"></div>
+    <div class="box" style="margin-top:12px">
+      <button class="link" id="addPat">パターンを追加</button>
+      <button class="link" id="copyPat" style="border-top:1px solid var(--line)"></button>
+    </div>
+    <div class="note">並べ替えは右の ↑↓ で。時刻なしのパターンは「終日」か「カレンダーに入れない」を選べます。登録済みの予定は、パターンを変えても自動では書き換わりません。</div>
+
+    <div class="sec">この端末</div>
+    <div class="box">
+      <button class="link danger" id="forgetPin">この端末に保存したパスコードを消す</button>
+    </div>
+  </div>
+</div>
+
+<div id="sheetRoot"></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var ERASE_SVG = '<svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5L10 19H5.5l-2-2z"/><path d="M9 10l5 5"/><path d="M10 19h10"/></svg>';
+  var SWATCHES = ['#e5483b', '#ff8c82', '#e07a1f', '#ffab00', '#c4bb00', '#4d7926', '#2e9e6a', '#2f9ec4',
+                  '#2f6fd6', '#2f6683', '#5831e2', '#7a4fd6', '#c45ef5', '#d44a79', '#8b2d4f', '#837f7f'];
+  var WD = ['日', '月', '火', '水', '木', '金', '土'];
+
+  var S = {
+    pin: store('shift.pin') || '',
+    people: [], patterns: {}, person: null,
+    y: 0, m: 0, sel: null, rec: {}, loadedKey: '',
+  };
+  var queue = Promise.resolve();
+
+  // ---------- 小物 ----------
+  function $(id) { return document.getElementById(id); }
+  function store(k, v) {
+    try {
+      if (v === undefined) return localStorage.getItem(k);
+      if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+    } catch (e) { return null; }
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function parse(s) { var a = s.split('-'); return new Date(+a[0], +a[1] - 1, +a[2]); }
+  function addDays(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return ymd(d); }
+  // サーバー（Google Apps Script のウェブアプリ）。Googleのログイン情報は送らない
+  var API_URL = 'https://script.google.com/macros/s/AKfycbwOdU05pLX5BrIyELCp5Yza8TcXc5peKRWLpqqrKSTPiuQqnjBfO--dOrL8BL0dpWrW/exec';
+  function call(name) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return fetch(API_URL, {
+      method: 'POST',
+      credentials: 'omit',
+      redirect: 'follow',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: name, pin: S.pin, args: args })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('通信エラー（' + r.status + '）');
+      return r.json();
+    }).then(function (d) {
+      if (!d || !d.ok) throw new Error((d && d.error) || '不明なエラー');
+      return d.result;
+    }, function (e) {
+      if (e && /通信エラー|不明なエラー/.test(e.message)) throw e;
+      if (e && e.message && !(e instanceof TypeError)) throw e;
+      throw new Error('サーバーにつながりませんでした');
+    });
+  }
+  var toastTimer;
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 3200);
+  }
+  function errMsg(e) {
+    var m = (e && e.message) || String(e);
+    return m.replace(/^Exception:\s*/, '').replace(/^Error:\s*/, '');
+  }
+  function show(id) {
+    ['loading', 'lock', 'main', 'settings'].forEach(function (x) { $(x).classList.toggle('hidden', x !== id); });
+  }
+  function pats() { return S.patterns[S.person.id] || []; }
+  function patOf(code) { return pats().filter(function (p) { return p.code === code; })[0]; }
+  function timeText(p) {
+    if (p.type === 'allday') return '終日';
+    if (p.type === 'none') return 'カレンダーに入れない';
+    var nextDay = toMin(p.end) <= toMin(p.start);
+    return p.start + ' – ' + (nextDay ? '翌' : '') + p.end;
+  }
+  function toMin(t) { var a = String(t).split(':'); return (+a[0]) * 60 + (+a[1] || 0); }
+  function hhmm(t) { var a = String(t || '').split(':'); return a.length < 2 ? '' : pad2(+a[0]) + ':' + a[1]; }
+
+  // ---------- 起動 ----------
+  function start() {
+    show('loading');
+    call('apiInit').then(function (d) {
+      if (S.pin) store('shift.pin', S.pin);
+      S.people = d.people; S.patterns = d.patterns;
+      var pid = store('shift.person');
+      S.person = S.people.filter(function (p) { return p.id === pid; })[0] || S.people[0];
+      var now = new Date(); S.y = now.getFullYear(); S.m = now.getMonth(); S.sel = ymd(now);
+      show('main'); renderWho(); renderAll(); loadMonth();
+    }).catch(function (e) {
+      if (errMsg(e) === 'PIN') { store('shift.pin', null); S.pin = ''; show('lock'); $('pin').value = ''; if (S.triedPin) toast('パスコードが違います'); }
+      else { show('loading'); $('loading').textContent = '読み込めませんでした：' + errMsg(e); }
+    });
+  }
+  $('pinOk').onclick = function () { S.pin = $('pin').value.trim(); S.triedPin = true; start(); };
+  $('pin').onkeydown = function (e) { if (e.key === 'Enter') $('pinOk').click(); };
+
+  // ---------- 使う人 ----------
+  function renderWho() {
+    ['who', 'who2'].forEach(function (id) {
+      $(id).innerHTML = S.people.map(function (p) {
+        return '<button data-id="' + esc(p.id) + '" class="' + (p.id === S.person.id ? 'on' : '') + '">' + esc(p.name) + '</button>';
+      }).join('');
+      Array.prototype.forEach.call($(id).children, function (b) {
+        b.onclick = function () { switchPerson(b.getAttribute('data-id')); };
+      });
+    });
+  }
+  function switchPerson(id) {
+    if (S.person.id === id) return;
+    S.person = S.people.filter(function (p) { return p.id === id; })[0];
+    store('shift.person', id);
+    S.rec = {}; S.loadedKey = '';
+    renderWho();
+    if (!$('settings').classList.contains('hidden')) renderSettings();
+    renderAll(); loadMonth();
+  }
+
+  // ---------- カレンダー ----------
+  function gridRange() {
+    var first = new Date(S.y, S.m, 1);
+    var start = new Date(S.y, S.m, 1 - first.getDay());
+    var days = [];
+    for (var i = 0; i < 42; i++) { var d = new Date(start); d.setDate(start.getDate() + i); days.push(d); }
+    // 6週目が丸ごと翌月なら5週で表示
+    if (days[35].getMonth() !== S.m) days = days.slice(0, 35);
+    return days;
+  }
+  function loadMonth() {
+    var days = gridRange();
+    var from = ymd(days[0]), to = ymd(days[days.length - 1]);
+    var key = S.person.id + from;
+    var pid = S.person.id;
+    call('apiRecords', pid, from, to).then(function (r) {
+      if (S.person.id !== pid) return;
+      // 送信待ちの入力は上書きしない
+      Object.keys(S.rec).forEach(function (k) { if (S.rec[k].pending) r[k] = S.rec[k]; });
+      Object.keys(r).forEach(function (k) { S.rec[k] = r[k]; });
+      S.loadedKey = key; renderGrid(); renderPanel();
+    }).catch(function (e) { toast('読み込めませんでした：' + errMsg(e)); });
+  }
+  function renderAll() { renderGrid(); renderPads(); renderPanel(); }
+  function renderGrid() {
+    $('title').textContent = S.y + '年' + (S.m + 1) + '月';
+    var today = ymd(new Date());
+    $('grid').innerHTML = gridRange().map(function (d) {
+      var k = ymd(d), r = S.rec[k] || {}, cls = ['cell'];
+      if (d.getMonth() !== S.m) cls.push('out');
+      if (d.getDay() === 0) cls.push('sun');
+      if (d.getDay() === 6) cls.push('sat');
+      if (k === today) cls.push('today');
+      if (k === S.sel) cls.push('sel');
+      var code = '';
+      if (r.code) {
+        var p = patOf(r.code);
+        code = '<div class="c' + (r.code.length > 4 ? ' long' : '') + (r.pending ? ' pending' : '') +
+          '" style="color:' + esc(p ? p.color : 'var(--sub)') + '">' + esc(r.code) + '</div>';
+      }
+      return '<div class="' + cls.join(' ') + '" data-d="' + k + '"><span class="d">' + d.getDate() + '</span>' +
+        (r.memo ? '<span class="m"></span>' : '') + code + '</div>';
+    }).join('');
+  }
+  $('grid').onclick = function (e) {
+    var c = e.target.closest('.cell'); if (!c) return;
+    select(c.getAttribute('data-d'));
+  };
+  function select(k) {
+    S.sel = k;
+    var d = parse(k);
+    if (d.getFullYear() !== S.y || d.getMonth() !== S.m) {
+      // 表示中の範囲（前後の月の端）ならそのまま、範囲外なら月を移る
+      var days = gridRange().map(ymd);
+      if (days.indexOf(k) < 0) { S.y = d.getFullYear(); S.m = d.getMonth(); loadMonth(); }
+    }
+    renderGrid(); renderPanel();
+  }
+  function moveMonth(n) {
+    var d = new Date(S.y, S.m + n, 1); S.y = d.getFullYear(); S.m = d.getMonth();
+    var sd = parse(S.sel);
+    if (sd.getFullYear() !== S.y || sd.getMonth() !== S.m) S.sel = ymd(new Date(S.y, S.m, 1));
+    renderGrid(); renderPanel(); loadMonth();
+  }
+  $('prev').onclick = function () { moveMonth(-1); };
+  $('next').onclick = function () { moveMonth(1); };
+  $('todayBtn').onclick = function () { var n = new Date(); S.y = n.getFullYear(); S.m = n.getMonth(); S.sel = ymd(n); renderGrid(); renderPanel(); loadMonth(); };
+
+  // 左右スワイプで月を移動
+  (function () {
+    var x0 = null, y0 = null;
+    $('grid').addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    $('grid').addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) moveMonth(dx < 0 ? 1 : -1);
+      x0 = null;
+    }, { passive: true });
+  })();
+
+  // ---------- 入力パネル ----------
+  function renderPanel() {
+    var d = parse(S.sel);
+    $('selLabel').textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日(' + WD[d.getDay()] + ')';
+    var r = S.rec[S.sel] || {};
+    $('memoLine').textContent = r.memo || '';
+    $('memoLine').classList.toggle('hidden', !r.memo);
+  }
+  function renderPads() {
+    var list = pats();
+    var html = '<button class="pad erase" data-code="" aria-label="消す">' + ERASE_SVG + '</button>';
+    html += list.map(function (p, i) {
+      return '<button class="pad" data-i="' + i + '" style="color:' + esc(p.color) + '">' + esc(p.code) + '</button>';
+    }).join('');
+    if (!list.length) html += '<div class="empty">勤務パターンがありません。右上の設定から追加してください。</div>';
+    $('pads').innerHTML = html;
+  }
+  $('pads').onclick = function (e) {
+    var b = e.target.closest('.pad'); if (!b) return;
+    var i = b.getAttribute('data-i');
+    var code = i === null ? '' : pats()[+i].code;
+    setShift(S.sel, code);
+    select(addDays(S.sel, 1));
+  };
+  function setShift(date, code) {
+    var pid = S.person.id;
+    var before = S.rec[date] ? { code: S.rec[date].code, memo: S.rec[date].memo } : { code: '', memo: '' };
+    if (!code && !before.code) return;
+    S.rec[date] = { code: code, memo: before.memo, pending: true };
+    renderGrid();
+    queue = queue.then(function () {
+      return call('apiSetShift', pid, date, code).then(function (res) {
+        if (S.person.id !== pid) return;
+        S.rec[date] = { code: res.code, memo: res.memo };
+        if (res.warning) toast(res.warning);
+        renderGrid();
+      }).catch(function (e) {
+        if (S.person.id === pid) { S.rec[date] = before; renderGrid(); }
+        var d = parse(date);
+        toast((d.getMonth() + 1) + '/' + d.getDate() + ' を登録できませんでした：' + errMsg(e));
+      });
+    });
+  }
+
+  // ---------- メモ ----------
+  $('memoBtn').onclick = function () {
+    var date = S.sel, d = parse(date), r = S.rec[date] || {};
+    openSheet((d.getMonth() + 1) + '月' + d.getDate() + '日のメモ', '<textarea class="memo-area" id="memoText" maxlength="2000"></textarea>' +
+      '<div class="note">シフトを登録している日は、カレンダーの予定の説明欄にも入ります。</div>', function () {
+      var text = $('memoText').value;
+      var pid = S.person.id;
+      var cur = S.rec[date] || { code: '', memo: '' };
+      S.rec[date] = { code: cur.code, memo: text };
+      renderGrid(); renderPanel();
+      queue = queue.then(function () {
+        return call('apiSetMemo', pid, date, text).catch(function (e) {
+          if (S.person.id === pid) { S.rec[date] = cur; renderGrid(); renderPanel(); }
+          toast('メモを保存できませんでした：' + errMsg(e));
+        });
+      });
+      return true;
+    });
+    $('memoText').value = r.memo || '';
+    setTimeout(function () { $('memoText').focus(); }, 50);
+  };
+
+  // ---------- シート ----------
+  function openSheet(title, body, onSave, saveLabel) {
+    $('sheetRoot').innerHTML = '<div class="sheet-bg" id="sheetBg"><div class="sheet">' +
+      '<div class="sheet-head"><button id="shCancel">キャンセル</button><b>' + esc(title) + '</b>' +
+      '<button class="primary" id="shSave">' + esc(saveLabel || '保存') + '</button></div>' + body + '</div></div>';
+    $('shCancel').onclick = closeSheet;
+    $('sheetBg').onclick = function (e) { if (e.target.id === 'sheetBg') closeSheet(); };
+    $('shSave').onclick = function () { if (onSave() !== false) closeSheet(); };
+  }
+  function closeSheet() { $('sheetRoot').innerHTML = ''; }
+
+  // ---------- 設定 ----------
+  $('openSettings').onclick = function () { show('settings'); renderSettings(); };
+  $('closeSettings').onclick = function () { show('main'); renderAll(); };
+
+  function renderSettings() {
+    var p = S.person;
+    $('sName').value = p.name;
+    $('sCal').value = p.calendarId;
+    $('sColor').checked = !!p.colorEvents;
+    $('calInfo').textContent = 'カレンダーIDは、Googleカレンダー（パソコン）の「設定と共有」→「カレンダーの統合」にあります。';
+    var other = S.people.filter(function (x) { return x.id !== p.id; })[0];
+    $('copyPat').textContent = other ? other.name + 'のパターンをコピーして置き換える' : '';
+    $('copyPat').classList.toggle('hidden', !other);
+    renderPatList();
+  }
+  function renderPatList() {
+    var list = pats();
+    $('patList').innerHTML = list.length ? list.map(function (x, i) {
+      return '<div class="prow"><button class="ed" data-i="' + i + '"><span class="pc" style="color:' + esc(x.color) + '">' + esc(x.code) +
+        '</span><span class="pt">' + esc(timeText(x)) + '</span></button>' +
+        '<button class="mv" data-up="' + i + '" aria-label="上へ">↑</button><button class="mv" data-down="' + i + '" aria-label="下へ">↓</button></div>';
+    }).join('') : '<div class="note" style="padding:14px 16px">まだありません</div>';
+  }
+  $('patList').onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var list = pats().slice();
+    if (b.hasAttribute('data-up') || b.hasAttribute('data-down')) {
+      var i = +(b.getAttribute('data-up') || b.getAttribute('data-down'));
+      var j = b.hasAttribute('data-up') ? i - 1 : i + 1;
+      if (j < 0 || j >= list.length) return;
+      var t = list[i]; list[i] = list[j]; list[j] = t;
+      savePatterns(list);
+      return;
+    }
+    editPattern(+b.getAttribute('data-i'));
+  };
+  $('addPat').onclick = function () { editPattern(-1); };
+  $('copyPat').onclick = function () {
+    var other = S.people.filter(function (x) { return x.id !== S.person.id; })[0];
+    if (!other) return;
+    if (!confirm(other.name + 'のパターン（' + (S.patterns[other.id] || []).length + '件）で、' + S.person.name + 'のパターンを置き換えますか？')) return;
+    savePatterns((S.patterns[other.id] || []).map(function (x) { return Object.assign({}, x); }));
+  };
+
+  function savePatterns(list, done) {
+    var pid = S.person.id;
+    var old = S.patterns[pid];
+    S.patterns[pid] = list; renderPatList();
+    call('apiSavePatterns', pid, list).then(function (saved) {
+      S.patterns[pid] = saved; if (S.person.id === pid) { renderPatList(); renderPads(); }
+      if (done) done();
+    }).catch(function (e) {
+      S.patterns[pid] = old; if (S.person.id === pid) { renderPatList(); renderPads(); }
+      toast('保存できませんでした：' + errMsg(e));
+    });
+  }
+
+  function editPattern(i) {
+    var isNew = i < 0;
+    var p = isNew ? { code: '', type: 'timed', start: '9:00', end: '18:00', color: '#2f6fd6' } : Object.assign({}, pats()[i]);
+    var body =
+      '<div class="box">' +
+      '<div class="row"><label>表示名</label><input type="text" id="pCode" maxlength="12" placeholder="例：日勤"></div>' +
+      '<div class="row"><label>種類</label><select id="pType">' +
+        '<option value="timed">時間あり</option><option value="allday">終日の予定</option><option value="none">カレンダーに入れない</option></select></div>' +
+      '<div class="row" id="rStart"><label>開始</label><input type="time" id="pStart"></div>' +
+      '<div class="row" id="rEnd"><label>終了</label><input type="time" id="pEnd"></div>' +
+      '</div><div class="note" id="pHint"></div>' +
+      '<div class="sec">色</div><div class="box"><div class="swatches" id="pSw"></div>' +
+      '<div class="row" style="border-top:1px solid var(--line)"><label>ほかの色</label><input type="color" id="pColor" style="width:44px;height:30px;border:0;background:none;padding:0"></div></div>' +
+      (isNew ? '' : '<div class="box" style="margin-top:18px"><button class="link danger" id="pDel">このパターンを削除</button></div>');
+    openSheet(isNew ? 'パターンを追加' : 'パターンを編集', body, function () {
+      var np = {
+        code: $('pCode').value.trim(), type: $('pType').value,
+        start: $('pStart').value, end: $('pEnd').value, color: p.color,
+      };
+      if (!np.code) { toast('表示名を入れてください'); return false; }
+      if (np.type === 'timed' && (!np.start || !np.end)) { toast('開始と終了を入れてください'); return false; }
+      if (np.type !== 'timed') { np.start = ''; np.end = ''; }
+      else { np.start = np.start.replace(/^0(\d)/, '$1'); np.end = np.end.replace(/^0(\d)/, '$1'); }
+      var list = pats().slice();
+      var dup = list.some(function (x, j) { return x.code === np.code && j !== i; });
+      if (dup) { toast('「' + np.code + '」はもうあります'); return false; }
+      if (isNew) list.push(np); else list[i] = np;
+      savePatterns(list);
+      return true;
+    });
+    $('pCode').value = p.code; $('pType').value = p.type || 'timed';
+    $('pStart').value = hhmm(p.start); $('pEnd').value = hhmm(p.end);
+    $('pColor').value = p.color;
+    function sync() {
+      var timed = $('pType').value === 'timed';
+      $('rStart').classList.toggle('hidden', !timed); $('rEnd').classList.toggle('hidden', !timed);
+      var s = $('pStart').value, e = $('pEnd').value;
+      $('pHint').textContent = timed && s && e && toMin(e) <= toMin(s) ? '終了が開始より前なので、翌日の ' + e.replace(/^0/, '') + ' 終了として登録します。' : '';
+    }
+    function paintSw() {
+      $('pSw').innerHTML = SWATCHES.map(function (c) {
+        return '<button class="sw' + (c.toLowerCase() === String(p.color).toLowerCase() ? ' on' : '') + '" data-c="' + c + '" style="background:' + c + '"></button>';
+      }).join('');
+    }
+    $('pType').onchange = sync; $('pStart').oninput = sync; $('pEnd').oninput = sync;
+    $('pSw').onclick = function (e) { var b = e.target.closest('.sw'); if (!b) return; p.color = b.getAttribute('data-c'); $('pColor').value = p.color; paintSw(); };
+    $('pColor').oninput = function () { p.color = $('pColor').value; paintSw(); };
+    if (!isNew) $('pDel').onclick = function () {
+      if (!confirm('「' + p.code + '」を削除しますか？（登録済みの予定は消えません）')) return;
+      var list = pats().slice(); list.splice(i, 1); savePatterns(list); closeSheet();
+    };
+    sync(); paintSw();
+  }
+
+  $('testCal').onclick = function () {
+    var id = $('sCal').value.trim();
+    if (!id) { toast('カレンダーIDを入れてください'); return; }
+    $('calInfo').textContent = '確かめています…';
+    call('apiTestCalendar', id).then(function (r) {
+      $('calInfo').textContent = '「' + r.name + '」が見つかりました。' + (r.owned ? '' : 'このカレンダーの持ち主ではないので、書き込めるのは「予定の変更」権限で共有されている場合だけです。');
+    }).catch(function (e) { $('calInfo').textContent = errMsg(e); });
+  };
+  $('savePerson').onclick = function () {
+    var p = { id: S.person.id, name: $('sName').value.trim(), calendarId: $('sCal').value.trim(), colorEvents: $('sColor').checked };
+    call('apiSavePerson', p).then(function (people) {
+      S.people = people; S.person = people.filter(function (x) { return x.id === p.id; })[0];
+      renderWho(); renderSettings(); toast('保存しました');
+    }).catch(function (e) { toast('保存できませんでした：' + errMsg(e)); });
+  };
+  $('importCal').onclick = function () {
+    var n = new Date();
+    var from = ymd(new Date(n.getFullYear(), n.getMonth() - 2, 1));
+    var to = ymd(new Date(n.getFullYear() + 1, n.getMonth() + 1, 0));
+    var pid = S.person.id;
+    $('importCal').textContent = '取り込んでいます…';
+    call('apiImport', pid, from, to).then(function (r) {
+      toast(r.count + '日分を取り込みました');
+      if (S.person.id === pid) { S.rec = {}; loadMonth(); }
+    }).catch(function (e) { toast('取り込めませんでした：' + errMsg(e)); })
+      .then(function () { $('importCal').textContent = 'カレンダーにある予定を取り込む'; });
+  };
+  $('forgetPin').onclick = function () { store('shift.pin', null); toast('消しました。次に開くときはパスコードを聞きます'); };
+
+  start();
+})();
+</script>
+</body>
+</html>
