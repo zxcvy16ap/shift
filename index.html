@@ -8,10 +8,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="シフト">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="apple-touch-icon.png">
 <style>
   :root {
+    color-scheme: light;
     --bg: #ffffff;
     --bg2: #f2f2f5;
     --line: #d9d9de;
@@ -24,20 +26,19 @@
     --danger: #d93a2f;
     --both: rgba(46,158,106,.17);
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #111113;
-      --bg2: #1c1c1f;
-      --line: #2e2e33;
-      --text: #f2f2f4;
-      --sub: #8d8d93;
-      --accent: #5b93ec;
-      --sun: #ff6b60;
-      --sat: #6ea2f2;
-      --btn: #1c1c1f;
-      --danger: #ff6b60;
-      --both: rgba(46,158,106,.30);
-    }
+  html.dark {
+    color-scheme: dark;
+    --bg: #111113;
+    --bg2: #1c1c1f;
+    --line: #2e2e33;
+    --text: #f2f2f4;
+    --sub: #8d8d93;
+    --accent: #5b93ec;
+    --sun: #ff6b60;
+    --sat: #6ea2f2;
+    --btn: #1c1c1f;
+    --danger: #ff6b60;
+    --both: rgba(46,158,106,.30);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
@@ -71,7 +72,7 @@
   .cell { position: relative; height: 9.2vh; max-height: 78px; min-height: 52px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
     padding: 3px 0 0 5px; overflow: hidden; }
   .cell:nth-child(7n) { border-right: 0; }
-  .cell .d { font-size: 12px; line-height: 18px; display: inline-block; min-width: 18px; text-align: center; border-radius: 9px; }
+  .cell .d { font-size: 14px; line-height: 20px; display: inline-block; min-width: 20px; text-align: center; border-radius: 10px; font-variant-numeric: tabular-nums; }
   .cell.sun .d { color: var(--sun); }
   .cell.sat .d { color: var(--sat); }
   .cell.out { color: var(--sub); }
@@ -86,7 +87,7 @@
   .cell.sel { box-shadow: inset 0 0 0 2px var(--accent); }
   .cell.hol .d { color: var(--sun); }
   .cell.today.hol .d { color: #fff; }
-  .cell .hn { position: absolute; top: 21px; left: 3px; right: 3px; font-size: 9px; line-height: 1.15; color: var(--sun);
+  .cell .hn { position: absolute; top: 24px; left: 3px; right: 3px; font-size: 9px; line-height: 1.15; color: var(--sun);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cell.out .hn { opacity: .5; }
   .cell.both { background: var(--both); }
@@ -132,6 +133,12 @@
   .sw.on { border-color: var(--text); }
   .toggle { width: 22px; height: 22px; flex-shrink: 0; }
   .row .opt-t { color: var(--sub); font-size: 14px; }
+  .nav { display: flex; align-items: center; width: 100%; min-height: 50px; padding: 6px 12px 6px 16px; border-bottom: 1px solid var(--line); text-align: left; font-size: 16px; }
+  .nav:last-child { border-bottom: 0; }
+  .nav .nt { flex: 1; }
+  .nav .ns { color: var(--sub); font-size: 13px; margin-right: 6px; max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav svg { width: 16px; height: 16px; stroke: var(--sub); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .nav:active { background: var(--bg2); }
 
   /* シート（下から出る画面） */
   .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; display: flex; align-items: flex-end; }
@@ -187,15 +194,54 @@
   </div>
 </div>
 
-<!-- 設定画面 -->
+<!-- 設定画面（全体） -->
 <div id="settings" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
   <header>
     <button class="icon" id="closeSettings" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="month"><b>設定</b></div>
-    <div class="who" id="who2"></div>
+    <span class="icon"></span>
   </header>
   <div class="page">
-    <div class="sec">この人の設定</div>
+    <div class="sec">カレンダーの表示（二人共通）</div>
+    <div class="box">
+      <div class="row"><input type="checkbox" class="toggle" id="oBoth"><span>二人とも休みの日に色を付ける</span></div>
+      <div class="row"><label>翌日の出勤</label><input type="time" id="oBothTime" style="flex:0 0 auto;width:7em"><span class="opt-t">以降なら</span></div>
+      <div class="row"><input type="checkbox" class="toggle" id="oHol"><span>祝日に出勤の日に注意マーク</span></div>
+      <div class="row"><label>対象の人</label><select id="oHolPerson"></select></div>
+    </div>
+    <div class="note">色：その日が二人とも休み（時刻のないパターン）で、翌日が二人とも休みか、出勤がこの時刻以降のとき、日付のマスを緑にします。シフトが未入力の日は判定しません。<br>注意マーク：祝日に「対象の人」が出勤（時刻のあるパターン）のとき、マスの右上に黄色い三角を出します。祝日は holidays-jp の祝日データを使います。</div>
+    <div class="box">
+      <button class="link" id="saveOpt" style="font-weight:600">表示の設定を保存</button>
+    </div>
+
+    <div class="sec">ダークモード（この端末）</div>
+    <div class="box">
+      <div class="row"><input type="checkbox" class="toggle" id="dOn"><span>時間帯でダークモードに切り替える</span></div>
+      <div class="row"><label>開始</label><input type="time" id="dFrom" style="flex:0 0 auto;width:7em"><span class="opt-t">から</span></div>
+      <div class="row"><label>終了</label><input type="time" id="dTo" style="flex:0 0 auto;width:7em"><span class="opt-t">まで</span></div>
+    </div>
+    <div class="note">開始から終了までの間だけ暗い表示になります（日をまたぐ時間帯も指定できます）。開始と終了を同じ時刻にすると、いつも暗い表示です。変えるとすぐ反映され、この端末だけに保存されます。</div>
+
+    <div class="sec">使う人ごとの設定</div>
+    <div class="box" id="peopleNav"></div>
+    <div class="note">カレンダーID、予定の取り込み、勤務パターンはここから変えます。</div>
+
+    <div class="sec">この端末</div>
+    <div class="box">
+      <button class="link danger" id="forgetPin">この端末に保存したパスコードを消す</button>
+    </div>
+  </div>
+</div>
+
+<!-- 設定画面（使う人ごと） -->
+<div id="personPage" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
+  <header>
+    <button class="icon" id="closePerson" aria-label="設定に戻る"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="month"><b id="personTitle"></b></div>
+    <span class="icon"></span>
+  </header>
+  <div class="page" id="personScroll">
+    <div class="sec">名前とカレンダー</div>
     <div class="box">
       <div class="row"><label>名前</label><input type="text" id="sName"></div>
       <div class="row"><label>カレンダーID</label><input type="text" id="sCal" placeholder="xxxx@group.calendar.google.com" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
@@ -218,23 +264,6 @@
       <button class="link" id="copyPat" style="border-top:1px solid var(--line)"></button>
     </div>
     <div class="note">並べ替えは右の ↑↓ で。時刻なしのパターンは「終日」か「カレンダーに入れない」を選べます。登録済みの予定は、パターンを変えても自動では書き換わりません。</div>
-
-    <div class="sec">カレンダーの表示（二人共通）</div>
-    <div class="box">
-      <div class="row"><input type="checkbox" class="toggle" id="oBoth"><span>二人とも休みの日に色を付ける</span></div>
-      <div class="row"><label>翌日の出勤</label><input type="time" id="oBothTime" style="flex:0 0 auto;width:7em"><span class="opt-t">以降なら</span></div>
-      <div class="row"><input type="checkbox" class="toggle" id="oHol"><span>祝日に出勤の日に注意マーク</span></div>
-      <div class="row"><label>対象の人</label><select id="oHolPerson"></select></div>
-    </div>
-    <div class="note">色：その日が二人とも休み（時刻のないパターン）で、翌日が二人とも休みか、出勤がこの時刻以降のとき、日付のマスを緑にします。シフトが未入力の日は判定しません。<br>注意マーク：祝日に「対象の人」が出勤（時刻のあるパターン）のとき、マスの右上に黄色い三角を出します。祝日は内閣府の祝日データ（holidays-jp）を使います。</div>
-    <div class="box">
-      <button class="link" id="saveOpt" style="font-weight:600">表示の設定を保存</button>
-    </div>
-
-    <div class="sec">この端末</div>
-    <div class="box">
-      <button class="link danger" id="forgetPin">この端末に保存したパスコードを消す</button>
-    </div>
   </div>
 </div>
 
@@ -254,6 +283,7 @@
     pin: store('shift.pin') || '',
     people: [], patterns: {}, person: null,
     y: 0, m: 0, sel: null, rec: {}, loadedKey: '',
+    ep: null,
     all: {}, hol: {}, opt: { bothOff: true, bothOffTime: '10:00', holidayWarn: true, holidayPerson: '' },
   };
   var WARN_SVG = '<svg class="warn" viewBox="0 0 24 24" aria-label="注意"><path d="M12 2.5L1.5 21h21z" fill="#f2a516"/>' +
@@ -306,9 +336,10 @@
     return m.replace(/^Exception:\s*/, '').replace(/^Error:\s*/, '');
   }
   function show(id) {
-    ['loading', 'lock', 'main', 'settings'].forEach(function (x) { $(x).classList.toggle('hidden', x !== id); });
+    ['loading', 'lock', 'main', 'settings', 'personPage'].forEach(function (x) { $(x).classList.toggle('hidden', x !== id); });
   }
   function pats() { return S.patterns[S.person.id] || []; }
+  function epats() { return S.patterns[S.ep.id] || []; }
   function patOf(code) { return pats().filter(function (p) { return p.code === code; })[0]; }
   function timeText(p) {
     if (p.type === 'allday') return '終日';
@@ -343,7 +374,7 @@
 
   // ---------- 使う人 ----------
   function renderWho() {
-    ['who', 'who2'].forEach(function (id) {
+    ['who'].forEach(function (id) {
       $(id).innerHTML = S.people.map(function (p) {
         return '<button data-id="' + esc(p.id) + '" class="' + (p.id === S.person.id ? 'on' : '') + '">' + esc(p.name) + '</button>';
       }).join('');
@@ -358,7 +389,6 @@
     store('shift.person', id);
     S.rec = S.all[id] || (S.all[id] = {}); S.loadedKey = '';
     renderWho();
-    if (!$('settings').classList.contains('hidden')) renderSettings();
     renderAll(); loadMonth();
   }
 
@@ -574,11 +604,28 @@
   function closeSheet() { $('sheetRoot').innerHTML = ''; }
 
   // ---------- 設定 ----------
-  $('openSettings').onclick = function () { show('settings'); renderSettings(); };
+  $('openSettings').onclick = function () { show('settings'); renderTop(); $('settings').querySelector('.page').scrollTop = 0; };
   $('closeSettings').onclick = function () { show('main'); renderAll(); };
+  $('closePerson').onclick = function () { show('settings'); renderTop(); };
+  var CHEVRON = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
+  function renderTop() {
+    renderOptions(); renderDark();
+    $('peopleNav').innerHTML = S.people.map(function (p) {
+      var n = (S.patterns[p.id] || []).length;
+      return '<button class="nav" data-id="' + esc(p.id) + '"><span class="nt">' + esc(p.name) + '</span><span class="ns">' +
+        (p.calendarId ? '' : 'カレンダー未設定・') + 'パターン' + n + '件</span>' + CHEVRON + '</button>';
+    }).join('');
+  }
+  $('peopleNav').onclick = function (e) {
+    var b = e.target.closest('.nav'); if (!b) return;
+    S.ep = S.people.filter(function (p) { return p.id === b.getAttribute('data-id'); })[0];
+    if (!S.ep) return;
+    show('personPage'); renderSettings(); $('personScroll').scrollTop = 0;
+  };
 
   function renderSettings() {
-    var p = S.person;
+    var p = S.ep;
+    $('personTitle').textContent = p.name + 'の設定';
     $('sName').value = p.name;
     $('sCal').value = p.calendarId;
     $('sColor').checked = !!p.colorEvents;
@@ -587,7 +634,6 @@
     $('copyPat').textContent = other ? other.name + 'のパターンをコピーして置き換える' : '';
     $('copyPat').classList.toggle('hidden', !other);
     renderPatList();
-    renderOptions();
   }
   function renderOptions() {
     $('oBoth').checked = !!S.opt.bothOff;
@@ -605,7 +651,7 @@
       .catch(function (e) { toast('保存できませんでした：' + errMsg(e)); });
   };
   function renderPatList() {
-    var list = pats();
+    var list = epats();
     $('patList').innerHTML = list.length ? list.map(function (x, i) {
       return '<div class="prow"><button class="ed" data-i="' + i + '"><span class="pc" style="color:' + esc(x.color) + '">' + esc(x.code) +
         '</span><span class="pt">' + esc(timeText(x)) + '</span></button>' +
@@ -614,7 +660,7 @@
   }
   $('patList').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    var list = pats().slice();
+    var list = epats().slice();
     if (b.hasAttribute('data-up') || b.hasAttribute('data-down')) {
       var i = +(b.getAttribute('data-up') || b.getAttribute('data-down'));
       var j = b.hasAttribute('data-up') ? i - 1 : i + 1;
@@ -627,28 +673,28 @@
   };
   $('addPat').onclick = function () { editPattern(-1); };
   $('copyPat').onclick = function () {
-    var other = S.people.filter(function (x) { return x.id !== S.person.id; })[0];
+    var other = S.people.filter(function (x) { return x.id !== S.ep.id; })[0];
     if (!other) return;
-    if (!confirm(other.name + 'のパターン（' + (S.patterns[other.id] || []).length + '件）で、' + S.person.name + 'のパターンを置き換えますか？')) return;
+    if (!confirm(other.name + 'のパターン（' + (S.patterns[other.id] || []).length + '件）で、' + S.ep.name + 'のパターンを置き換えますか？')) return;
     savePatterns((S.patterns[other.id] || []).map(function (x) { return Object.assign({}, x); }));
   };
 
   function savePatterns(list, done) {
-    var pid = S.person.id;
+    var pid = S.ep.id;
     var old = S.patterns[pid];
     S.patterns[pid] = list; renderPatList();
     call('apiSavePatterns', pid, list).then(function (saved) {
-      S.patterns[pid] = saved; if (S.person.id === pid) { renderPatList(); renderPads(); }
+      S.patterns[pid] = saved; if (S.ep && S.ep.id === pid) renderPatList(); if (S.person.id === pid) renderPads();
       if (done) done();
     }).catch(function (e) {
-      S.patterns[pid] = old; if (S.person.id === pid) { renderPatList(); renderPads(); }
+      S.patterns[pid] = old; if (S.ep && S.ep.id === pid) renderPatList(); if (S.person.id === pid) renderPads();
       toast('保存できませんでした：' + errMsg(e));
     });
   }
 
   function editPattern(i) {
     var isNew = i < 0;
-    var p = isNew ? { code: '', type: 'timed', start: '9:00', end: '18:00', color: '#2f6fd6' } : Object.assign({}, pats()[i]);
+    var p = isNew ? { code: '', type: 'timed', start: '9:00', end: '18:00', color: '#2f6fd6' } : Object.assign({}, epats()[i]);
     var body =
       '<div class="box">' +
       '<div class="row"><label>表示名</label><input type="text" id="pCode" maxlength="12" placeholder="例：日勤"></div>' +
@@ -669,7 +715,7 @@
       if (np.type === 'timed' && (!np.start || !np.end)) { toast('開始と終了を入れてください'); return false; }
       if (np.type !== 'timed') { np.start = ''; np.end = ''; }
       else { np.start = np.start.replace(/^0(\d)/, '$1'); np.end = np.end.replace(/^0(\d)/, '$1'); }
-      var list = pats().slice();
+      var list = epats().slice();
       var dup = list.some(function (x, j) { return x.code === np.code && j !== i; });
       if (dup) { toast('「' + np.code + '」はもうあります'); return false; }
       if (isNew) list.push(np); else list[i] = np;
@@ -695,7 +741,7 @@
     $('pColor').oninput = function () { p.color = $('pColor').value; paintSw(); };
     if (!isNew) $('pDel').onclick = function () {
       if (!confirm('「' + p.code + '」を削除しますか？（登録済みの予定は消えません）')) return;
-      var list = pats().slice(); list.splice(i, 1); savePatterns(list); closeSheet();
+      var list = epats().slice(); list.splice(i, 1); savePatterns(list); closeSheet();
     };
     sync(); paintSw();
   }
@@ -709,9 +755,11 @@
     }).catch(function (e) { $('calInfo').textContent = errMsg(e); });
   };
   $('savePerson').onclick = function () {
-    var p = { id: S.person.id, name: $('sName').value.trim(), calendarId: $('sCal').value.trim(), colorEvents: $('sColor').checked };
+    var p = { id: S.ep.id, name: $('sName').value.trim(), calendarId: $('sCal').value.trim(), colorEvents: $('sColor').checked };
     call('apiSavePerson', p).then(function (people) {
-      S.people = people; S.person = people.filter(function (x) { return x.id === p.id; })[0];
+      S.people = people;
+      S.ep = people.filter(function (x) { return x.id === p.id; })[0];
+      S.person = people.filter(function (x) { return x.id === S.person.id; })[0] || people[0];
       renderWho(); renderSettings(); toast('保存しました');
     }).catch(function (e) { toast('保存できませんでした：' + errMsg(e)); });
   };
@@ -719,7 +767,7 @@
     var n = new Date();
     var from = ymd(new Date(n.getFullYear(), n.getMonth() - 2, 1));
     var to = ymd(new Date(n.getFullYear() + 1, n.getMonth() + 1, 0));
-    var pid = S.person.id;
+    var pid = S.ep.id;
     $('importCal').textContent = '取り込んでいます…';
     call('apiImport', pid, from, to).then(function (r) {
       toast(r.count + '日分を取り込みました');
@@ -727,6 +775,36 @@
     }).catch(function (e) { toast('取り込めませんでした：' + errMsg(e)); })
       .then(function () { $('importCal').textContent = 'カレンダーにある予定を取り込む'; });
   };
+  // ---------- ダークモード（この端末だけ） ----------
+  function darkCfg() {
+    var c = {};
+    try { c = JSON.parse(store('shift.dark') || '{}') || {}; } catch (e) { c = {}; }
+    return { on: c.on !== false, from: c.from || '19:00', to: c.to || '6:00' };
+  }
+  function applyDark() {
+    var c = darkCfg(), dark = false;
+    if (c.on) {
+      var n = new Date(), now = n.getHours() * 60 + n.getMinutes(), f = toMin(c.from), t = toMin(c.to);
+      dark = f === t ? true : (f < t ? now >= f && now < t : now >= f || now < t);
+    }
+    document.documentElement.classList.toggle('dark', dark);
+    var mc = document.querySelector('meta[name=theme-color]');
+    if (mc) mc.setAttribute('content', dark ? '#111113' : '#ffffff');
+  }
+  function renderDark() {
+    var c = darkCfg();
+    $('dOn').checked = c.on; $('dFrom').value = hhmm(c.from); $('dTo').value = hhmm(c.to);
+    $('dFrom').disabled = $('dTo').disabled = !c.on;
+  }
+  function saveDark() {
+    var c = { on: $('dOn').checked, from: ($('dFrom').value || '19:00').replace(/^0(\d)/, '$1'), to: ($('dTo').value || '6:00').replace(/^0(\d)/, '$1') };
+    store('shift.dark', JSON.stringify(c)); renderDark(); applyDark();
+  }
+  $('dOn').onchange = saveDark; $('dFrom').onchange = saveDark; $('dTo').onchange = saveDark;
+  applyDark();
+  setInterval(applyDark, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) applyDark(); });
+
   $('forgetPin').onclick = function () { store('shift.pin', null); toast('消しました。次に開くときはパスコードを聞きます'); };
 
   start();
