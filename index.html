@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>シフト</title>
+<title>シフにゅう</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="シフト">
+<meta name="apple-mobile-web-app-title" content="シフにゅう">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#ffffff">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -54,7 +54,19 @@
   .who button { padding: 6px 10px; font-size: 14px; color: var(--sub); white-space: nowrap; }
   .who button.on { background: var(--text); color: var(--bg); }
   .month { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; }
-  .month b { font-size: 19px; font-weight: 600; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .month .ym { font-size: 19px; font-weight: 600; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; padding: 4px 6px; border-radius: 6px; }
+  .month .ym::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-right: 2px solid var(--sub); border-bottom: 2px solid var(--sub); transform: translateY(-4px) rotate(45deg); }
+  .month .ym:active { background: var(--bg2); }
+  .mp-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 25; display: flex; align-items: flex-start; justify-content: center; padding-top: calc(64px + env(safe-area-inset-top)); }
+  .mp { width: min(92vw, 360px); max-height: 75vh; overflow-y: auto; background: var(--bg); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.25); padding: 6px 12px 14px; }
+  .mp-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 2px 4px; }
+  .mp-head b { font-size: 16px; font-weight: 600; }
+  .mp-head button { color: var(--accent); font-size: 15px; padding: 4px; }
+  .mp-y { font-size: 13px; color: var(--sub); margin: 10px 2px 6px; }
+  .mp-g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .mp-g button { height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg2); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .mp-g button.now { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .mp-g button.cur { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   .icon { width: 32px; height: 36px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; }
   .icon:active { background: var(--bg2); }
   .icon svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -175,7 +187,7 @@
     <div class="who-wrap"><div class="who-lbl">ユーザー選択</div><div class="who" id="who"></div></div>
     <div class="month">
       <button class="icon" id="prev" aria-label="前の月"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <b id="title"></b>
+      <button id="title" class="ym" aria-label="月を選ぶ"></button>
       <button class="icon" id="next" aria-label="次の月"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <button class="today-btn" id="todayBtn">今日</button>
@@ -230,6 +242,7 @@
     <div class="box">
       <button class="link danger" id="forgetPin">この端末に保存したパスコードを消す</button>
     </div>
+    <div class="note">アイコンの親子の絵：<a href="https://icons8.com/" target="_blank" rel="noopener" style="color:var(--accent)">Icons8</a></div>
   </div>
 </div>
 
@@ -267,7 +280,7 @@
   </div>
 </div>
 
-<div id="sheetRoot"></div>
+<div id="sheetRoot"></div><div id="mpRoot"></div>
 <div id="toast" class="toast hidden"></div>
 
 <script>
@@ -512,6 +525,30 @@
   }
   $('prev').onclick = function () { moveMonth(-1); };
   $('next').onclick = function () { moveMonth(1); };
+  function openMonthPicker() {
+    var n = new Date(), html = '', lastY = null;
+    for (var i = -10; i <= 10; i++) {
+      var d = new Date(n.getFullYear(), n.getMonth() + i, 1), y = d.getFullYear(), m = d.getMonth();
+      if (y !== lastY) { if (lastY !== null) html += '</div>'; html += '<div class="mp-y">' + y + '年</div><div class="mp-g">'; lastY = y; }
+      var cls = [];
+      if (i === 0) cls.push('now');
+      if (y === S.y && m === S.m) cls.push('cur');
+      html += '<button data-y="' + y + '" data-m="' + m + '" class="' + cls.join(' ') + '">' + (m + 1) + '月</button>';
+    }
+    html += '</div>';
+    $('mpRoot').innerHTML = '<div class="mp-bg" id="mpBg"><div class="mp" role="dialog" aria-label="月を選ぶ">' +
+      '<div class="mp-head"><b>月を選ぶ</b><button id="mpClose">閉じる</button></div>' + html + '</div></div>';
+    $('mpClose').onclick = closeMonthPicker;
+    $('mpBg').onclick = function (e) {
+      if (e.target.id === 'mpBg') { closeMonthPicker(); return; }
+      var b = e.target.closest('button[data-y]'); if (!b) return;
+      var y = +b.getAttribute('data-y'), m = +b.getAttribute('data-m');
+      closeMonthPicker();
+      moveMonth((y - S.y) * 12 + (m - S.m));
+    };
+  }
+  function closeMonthPicker() { $('mpRoot').innerHTML = ''; }
+  $('title').onclick = openMonthPicker;
   $('todayBtn').onclick = function () { var n = new Date(); S.y = n.getFullYear(); S.m = n.getMonth(); S.sel = ymd(n); renderGrid(); renderPanel(); loadMonth(); };
 
   // 左右スワイプで月を移動
