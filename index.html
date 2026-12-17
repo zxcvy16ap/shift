@@ -24,7 +24,9 @@
     --sat: #2f6fd6;
     --btn: #ffffff;
     --danger: #d93a2f;
-    --both: rgba(46,158,106,.17);
+    --satbg: #eaf2fd;
+    --sunbg: #fdeceb;
+    --star: #e5a100;
     --out: #e6e6ea;
   }
   html.dark {
@@ -39,7 +41,9 @@
     --sat: #6ea2f2;
     --btn: #1c1c1f;
     --danger: #ff6b60;
-    --both: rgba(46,158,106,.30);
+    --satbg: #18233a;
+    --sunbg: #3a1d1c;
+    --star: #f2c14e;
     --out: #24242a;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -116,8 +120,11 @@
   .cell .hn { position: absolute; top: 24px; left: 3px; right: 3px; font-size: 9px; line-height: 1.15; color: var(--sun);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cell.out .hn { opacity: .5; }
-  .cell.both { background: var(--both); }
-  .cell.out, .cell.out.both { background: var(--out); }
+  .cell.sat { background: var(--satbg); }
+  .cell.sun, .cell.hol { background: var(--sunbg); }
+  .cell.out { background: var(--out); }
+  .cell .star { position: absolute; top: 2px; right: 3px; width: 16px; height: 16px; fill: var(--star); }
+  .cell .star + .m { right: 22px; }
   .cell.out .cs .c { opacity: .55; }
   .cell .warn { position: absolute; top: 3px; right: 3px; width: 15px; height: 15px; }
   .cell .warn + .m, .cell .m.shift { right: 21px; }
@@ -244,7 +251,7 @@
   <div class="page">
     <div class="sec">カレンダーの表示（二人共通）</div>
     <div class="box">
-      <div class="row"><input type="checkbox" class="toggle" id="oBoth"><span>二人とも休みの日に色を付ける</span></div>
+      <div class="row"><input type="checkbox" class="toggle" id="oBoth"><span>二人とも休みの日に★を付ける</span></div>
       <div class="row"><label>翌日の出勤</label><input type="time" id="oBothTime" style="flex:0 0 auto;width:7em"><span class="opt-t">以降なら</span></div>
       <div class="row"><input type="checkbox" class="toggle" id="oHol"><span>祝日に出勤の日に注意マーク</span></div>
       <div class="row"><label>対象の人</label><select id="oHolPerson"></select></div>
@@ -346,6 +353,7 @@
   };
   var WARN_SVG = '<svg class="warn" viewBox="0 0 24 24" aria-label="注意"><path d="M12 2.5L1.5 21h21z" fill="#f2a516"/>' +
     '<path d="M12 9.5v5.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="18" r="1.4" fill="#fff"/></svg>';
+  var STAR_SVG = '<svg class="star" viewBox="0 0 24 24" aria-label="二人とも休み"><path d="M12 2.8l2.75 5.9 6.45.75-4.78 4.4 1.3 6.37L12 17.02 6.28 20.22l1.3-6.37L2.8 9.45l6.45-.75z"/></svg>';
   var queue = Promise.resolve();
 
   // ---------- 小物 ----------
@@ -556,11 +564,11 @@
       if (k === S.sel) cls.push('sel');
       var hol = S.hol[k];
       if (hol) cls.push('hol');
-      if (S.opt.bothOff && bothOff(k)) cls.push('both');
+      var star = S.opt.bothOff && bothOff(k);
       var warn = S.opt.holidayWarn && hol && holidayWork(k);
       var code = '<div class="cs">' + S.people.map(function (pp) { return codeLine(pp, k); }).join('') + '</div>';
       return '<div class="' + cls.join(' ') + '" data-d="' + k + '"' + (hol ? ' title="' + esc(hol) + '"' : '') + '><span class="d">' + d.getDate() + '</span>' +
-        (hol ? '<span class="hn">' + esc(hol) + '</span>' : '') + (warn ? WARN_SVG : '') +
+        (hol ? '<span class="hn">' + esc(hol) + '</span>' : '') + (warn ? WARN_SVG : '') + (star && !warn ? STAR_SVG : '') +
         (r.memo ? '<span class="m"></span>' : '') + code + '</div>';
     }).join('');
   }
